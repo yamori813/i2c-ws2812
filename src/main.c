@@ -57,7 +57,7 @@ static void clock_init_30mhz(void) {
     MAINCLKSEL = 3; // PLL output
     MAINCLKUEN = 0;
     MAINCLKUEN = 1;
-    SYSAHBCLKDIV = 2; // 60MHz / 2 = 30MHz
+    SYSAHBCLKDIV = 1; // 60MHz / 2 = 30MHz
 }
 
 // WS2812 1バイト送信 (30MHz = 33.3ns/cycle)
@@ -67,12 +67,13 @@ static inline void ws2812_send_byte(uint8_t b) {
         if (b & (1 << i)) {
             GPIO_SET0 = (1 << 1); // PIO0_1 HIGH
             __asm volatile (
-//                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
-                "nop\n"
+                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
+                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
             );
             GPIO_CLR0 = (1 << 1); // PIO0_1 LOW
             __asm volatile (
-                "nop\n"
+                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
+                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
             );
         } else {
             GPIO_SET0 = (1 << 1); // PIO0_1 HIGH
@@ -81,7 +82,8 @@ static inline void ws2812_send_byte(uint8_t b) {
             );
             GPIO_CLR0 = (1 << 1); // PIO0_1 LOW
             __asm volatile (
-                "nop\n"
+                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
+                "nop\nnop\nnop\nnop\nnop\nnop\nnop\nnop\n"
             );
         }
     }
@@ -113,8 +115,10 @@ void I2C_IRQHandler(void) {
                 led_buf[rx_idx++] = data;
             }
             I2C_SLVCTL = (1 << 0); // SLVCONTINUE
-            if (rx_idx == 21)
+            if (rx_idx == BUF_SIZE) {
                update_req = 1;
+               rx_idx = 99;
+            }
         } else {
             I2C_SLVCTL = (1 << 0);
         }
@@ -146,7 +150,7 @@ int main(void) {
     // PIO0_1(5) を出力に設定 (WS2812)
     GPIO_DIR0 |= (1 << 1);
     GPIO_CLR0 = (1 << 1);
-    GPIO_SET0 = (1 << 1);
+//    GPIO_SET0 = (1 << 1);
 
     // I2Cスレーブ初期化
     I2C_SLVADR0 = (I2C_ADDR << 1); // bit0=0 で有効化
